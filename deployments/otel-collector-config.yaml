@@ -1,0 +1,253 @@
+# SPDX-FileCopyrightText: Reply S.p.A. (https://www.reply.com/contents/Reply_Company_Information_it.pdf)
+#
+# SPDX-License-Identifier: Apache-2.0
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+    path: "/metrics"
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 100ms
+    send_batch_size: 1
+    send_batch_max_size: 1
+
+  filter/bandwidth:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.bandwidth"
+
+  filter/latency:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.latency"
+
+  filter/rsrp:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.rsrp"
+
+  filter/rsrq:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.rsrq"
+
+  filter/prb_usage:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.prb_usage"
+
+  filter/ue_count:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.ue_count"
+
+  filter/five_qi:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.five_qi"
+
+  filter/priority:
+    metrics:
+      include:
+        match_type: strict
+        metric_names:
+          - "ran.priority"
+
+  filter/stats:
+    metrics:
+      exclude:
+        match_type: strict
+        metric_names:
+          - "ran.bandwidth"
+          - "ran.latency"
+          - "ran.rsrp"
+          - "ran.rsrq"
+          - "ran.prb_usage"
+          - "ran.ue_count"
+          - "ran.five_qi"
+          - "ran.priority"
+
+exporters:
+  debug:
+    verbosity: detailed
+    sampling_initial: 5  # Log first 5 requests
+    sampling_thereafter: 1  # Then log every request
+    
+  kafka/bandwidth:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.bandwidth"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/latency:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.latency"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/rsrp:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.rsrp"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/rsrq:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.rsrq"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/prb_usage:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.prb_usage"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/ue_count:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.ue_count"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/five_qi:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.five_qi"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/priority:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.priority"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/slice:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.logs.slices_active"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+  kafka/system:
+    brokers: ["${KAFKA_BROKERS}"]
+    topic: "observability.metrics.system"
+    encoding: "otlp_json"
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 120s
+
+service:
+  extensions: [health_check]
+  pipelines:
+    metrics/bandwidth:
+      receivers: [otlp]
+      processors: [filter/bandwidth, batch]
+      exporters: [kafka/bandwidth]
+      
+    metrics/latency:
+      receivers: [otlp]
+      processors: [filter/latency, batch]
+      exporters: [kafka/latency]
+      
+    metrics/rsrp:
+      receivers: [otlp]
+      processors: [filter/rsrp, batch]
+      exporters: [kafka/rsrp]
+      
+    metrics/rsrq:
+      receivers: [otlp]
+      processors: [filter/rsrq, batch]
+      exporters: [kafka/rsrq]
+      
+    metrics/prb_usage:
+      receivers: [otlp]
+      processors: [filter/prb_usage, batch]
+      exporters: [kafka/prb_usage]
+      
+    metrics/ue_count:
+      receivers: [otlp]
+      processors: [filter/ue_count, batch]
+      exporters: [kafka/ue_count]
+      
+    metrics/five_qi:
+      receivers: [otlp]
+      processors: [filter/five_qi, batch]
+      exporters: [kafka/five_qi]
+      
+    metrics/priority:
+      receivers: [otlp]
+      processors: [filter/priority, batch]
+      exporters: [kafka/priority]
+
+    metrics/system:
+      receivers: [otlp]
+      processors: [filter/stats, batch]
+      exporters: [kafka/system]
+
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug, kafka/slice]
+
+  telemetry:
+    logs:
+      level: info  # Reduce from debug to info level
